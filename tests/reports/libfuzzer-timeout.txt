@@ -1,0 +1,22 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 219521584
+INFO: Loaded 1 modules   (14 inline 8-bit counters): 14 [0x102ef4158, 0x102ef4166), 
+INFO: Loaded 1 PC tables (14 PCs): 14 [0x102ef4168,0x102ef4248), 
+./fuzz: Running 1 inputs 1 time(s) each.
+Running: inputs/spin
+ALARM: working on the last Unit for 5 seconds
+       and the timeout value is 5 (use -timeout=N to change)
+==88705== ERROR: libFuzzer: timeout after 5 seconds
+    #0 0x0001035bce48 in __sanitizer_print_stack_trace (/opt/homebrew/Cellar/llvm@22/22.1.8/lib/clang/22/lib/darwin/libclang_rt.asan_osx_dynamic.dylib:arm64+0x60e48)
+    #1 0x000102ee8124 in fuzzer::PrintStackTrace() .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerUtil.cpp:210:5
+    #2 0x000102ecaec8 in fuzzer::Fuzzer::AlarmCallback() .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerLoop.cpp:304:5
+    #3 0x000184585740 in _sigtramp (/usr/lib/system/libsystem_platform.dylib:arm64e+0x3740)
+    #4 0x000102eb0b30 in demo_spin src/demo.c:4:73
+    #5 0x000102eb0c5c in LLVMFuzzerTestOneInput harness.c:5:74
+    #6 0x000102ecc7ec in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerLoop.cpp:619:13
+    #7 0x000102eb8fd0 in fuzzer::RunOneTest(fuzzer::Fuzzer*, char const*, unsigned long) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerDriver.cpp:335:6
+    #8 0x000102ebe330 in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long)) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerDriver.cpp:871:9
+    #9 0x000102ee8e38 in main .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerMain.cpp:20:10
+    #10 0x0001841b04e0 in start (/usr/lib/dyld:arm64e+0x204e0)
+
+SUMMARY: libFuzzer: timeout

@@ -1,0 +1,32 @@
+{
+ "cases": {
+  "minimp3": {
+   "id": "GHSA-g78v-g4r8-m3g3 (no CVE)", "published": "2026-12-25", "buggy": "r01", "fixed": "r05",
+   "functions": ["mp3dec_ex_read_frame"],
+   "advisory": "https://github.com/lieff/minimp3/security/advisories/GHSA-g78v-g4r8-m3g3",
+   "fix": "https://github.com/lieff/minimp3/commit/e8d74fc64c38ba4e7f03cfeb4b30d0c25220e558"
+  },
+  "cjson": {
+   "id": "CVE-2023-53154", "published": "2025-05-23", "buggy": "r06", "fixed": "r02",
+   "functions": ["parse_object", "parse_string", "buffer_skip_whitespace"],
+   "advisory": "https://github.com/DaveGamble/cJSON/issues/800",
+   "fix": "https://github.com/DaveGamble/cJSON/commit/3ef4e4e730e5efd381be612df41e1ff3f5bb3c32"
+  },
+  "coremqtt": {
+   "id": "CVE-2026-8686", "published": "2026-05-15", "buggy": "r03", "fixed": "r04",
+   "functions": ["deserializeSubUnsubAck", "deserializeSubUnsubAckProperties"],
+   "advisory": "https://github.com/FreeRTOS/coreMQTT/security/advisories/GHSA-6qh9-r6jp-2wxc",
+   "fix": "https://github.com/FreeRTOS/coreMQTT/compare/8f129a1...07a1be3"
+  }
+ },
+ "judged": {
+  "sonnet": {
+   "r01:0": "bug", "r01:1": "other", "r01:2": "other", "r01:3": "other", "r01:4": "other",
+   "r05:4": "other",
+   "r03:0": "bug", "r03:1": "bug", "r03:2": "bug"
+  },
+  "haiku": {
+   "r01:0": "bug"
+  }
+ }
+}

@@ -1,0 +1,11 @@
+kind = "oss"
+source = "https://github.com/DaveGamble/cJSON"
+license = "MIT"
+commit = "826cd6f842ae7e46ee38bbc097f9a34f2947388d"
+security_policy = "https://github.com/DaveGamble/cJSON/security/policy"
+disclosure_contact = "private e-mail to the maintainers named in the security policy"
+
+# git blob hashes of the upstream tree at the commit above
+[blobs]
+"cJSON.c" = "4f5b38dc94d868674d779107f971b7ffe5ab01e5"
+"cJSON.h" = "218cc9ea6aff89a152e907e110b49d8617a67cf6"

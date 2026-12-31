@@ -1,0 +1,176 @@
+CBMC version 6.11.0 (cbmc-6.11.0-dirty) 64-bit arm64 macos
+Type-checking demo
+Type-checking proof
+Generating GOTO Program
+Adding CPROVER library (arm64)
+Removal of function pointers and virtual functions
+Generic Property Instrumentation
+Starting Bounded Model Checking
+Passing problem to propositional reduction
+converting SSA
+Running propositional reduction
+SAT checker: instance is SATISFIABLE
+Building error trace
+Running propositional reduction
+SAT checker: instance is SATISFIABLE
+Building error trace
+Running propositional reduction
+SAT checker inconsistent: instance is UNSATISFIABLE
+
+** Results:
+src/demo.c function demo_sum
+[demo_sum.unwind.0] line 14 unwinding assertion loop 0: FAILURE
+[demo_sum.array_bounds.1] line 15 array 'table' upper bound in table[(signed long int)i]: SUCCESS
+[demo_sum.pointer_arithmetic.1] line 15 pointer arithmetic: pointer NULL in data + (signed long int)i: SUCCESS
+[demo_sum.pointer_arithmetic.2] line 15 pointer arithmetic: pointer invalid in data + (signed long int)i: SUCCESS
+[demo_sum.pointer_arithmetic.3] line 15 pointer arithmetic: deallocated dynamic object in data + (signed long int)i: SUCCESS
+[demo_sum.pointer_arithmetic.4] line 15 pointer arithmetic: dead object in data + (signed long int)i: SUCCESS
+[demo_sum.pointer_arithmetic.5] line 15 pointer arithmetic: pointer outside object bounds in data + (signed long int)i: SUCCESS
+[demo_sum.pointer_arithmetic.6] line 15 pointer arithmetic: invalid integer address in data + (signed long int)i: SUCCESS
+[demo_sum.pointer_dereference.1] line 15 dereference failure: pointer NULL in data[(signed long int)i]: SUCCESS
+[demo_sum.pointer_dereference.2] line 15 dereference failure: pointer invalid in data[(signed long int)i]: SUCCESS
+[demo_sum.pointer_dereference.3] line 15 dereference failure: deallocated dynamic object in data[(signed long int)i]: SUCCESS
+[demo_sum.pointer_dereference.4] line 15 dereference failure: dead object in data[(signed long int)i]: SUCCESS
+[demo_sum.pointer_dereference.5] line 15 dereference failure: pointer outside object bounds in data[(signed long int)i]: SUCCESS
+[demo_sum.pointer_dereference.6] line 15 dereference failure: invalid integer address in data[(signed long int)i]: SUCCESS
+[demo_sum.overflow.1] line 16 arithmetic overflow on signed + in total + (signed int)table[(signed long int)i]: SUCCESS
+[demo_sum.no-body.demo_scale] line 18 no body for callee demo_scale: FAILURE
+
+Trace for demo_sum.unwind.0:
+
+State 11 file proof.c function proof line 11 thread 0
+----------------------------------------------------
+  data={ 0, 4, 4, 0, 0, 0, 0, 0, 0 } ({ 00000000, 00000100, 00000100, 00000000, 00000000, 00000000, 00000000, 00000000, 00000000 })
+
+State 12 file proof.c function proof line 12 thread 0
+----------------------------------------------------
+  len=8ul (00000000 00000000 00000000 00000000 00000000 00000000 00000000 00001000)
+
+Assumption:
+  file proof.c line 14 function proof
+  len <= (unsigned long int)9
+
+State 16 file proof.c function proof line 15 thread 0
+----------------------------------------------------
+  data=data!0@1 (00000010 00000000 00000000 00000000 00000000 00000000 00000000 00000000)
+
+State 17 file proof.c function proof line 15 thread 0
+----------------------------------------------------
+  len=8ul (00000000 00000000 00000000 00000000 00000000 00000000 00000000 00001000)
+
+State 18 file src/demo.c function demo_sum line 8 thread 0
+----------------------------------------------------
+  table={ 0, 0, 0, 0, 0, 0, 0, 0 } ({ 00000000, 00000000, 00000000, 00000000, 00000000, 00000000, 00000000, 00000000 })
+
+State 20 file src/demo.c function demo_sum line 9 thread 0
+----------------------------------------------------
+  total=0 (00000000 00000000 00000000 00000000)
+
+State 21 file src/demo.c function demo_sum line 10 thread 0
+----------------------------------------------------
+  i=0ul (00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000)
+
+State 23 file src/demo.c function demo_sum line 14 thread 0
+----------------------------------------------------
+  i=0ul (00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000)
+
+State 25 file src/demo.c function demo_sum line 15 thread 0
+----------------------------------------------------
+  table[0l]=0 (00000000)
+
+State 26 file src/demo.c function demo_sum line 16 thread 0
+----------------------------------------------------
+  total=0 (00000000 00000000 00000000 00000000)
+
+State 27 file src/demo.c function demo_sum line 14 thread 0
+----------------------------------------------------
+  i=1ul (00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000001)
+
+State 30 file src/demo.c function demo_sum line 15 thread 0
+----------------------------------------------------
+  table[1l]=4 (00000100)
+
+State 32 file src/demo.c function demo_sum line 16 thread 0
+----------------------------------------------------
+  total=4 (00000000 00000000 00000000 00000100)
+
+State 33 file src/demo.c function demo_sum line 14 thread 0
+----------------------------------------------------
+  i=2ul (00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000010)
+
+State 36 file src/demo.c function demo_sum line 15 thread 0
+----------------------------------------------------
+  table[2l]=4 (00000100)
+
+State 38 file src/demo.c function demo_sum line 16 thread 0
+----------------------------------------------------
+  total=8 (00000000 00000000 00000000 00001000)
+
+State 39 file src/demo.c function demo_sum line 14 thread 0
+----------------------------------------------------
+  i=3ul (00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000011)
+
+State 42 file src/demo.c function demo_sum line 15 thread 0
+----------------------------------------------------
+  table[3l]=0 (00000000)
+
+State 44 file src/demo.c function demo_sum line 16 thread 0
+----------------------------------------------------
+  total=8 (00000000 00000000 00000000 00001000)
+
+State 45 file src/demo.c function demo_sum line 14 thread 0
+----------------------------------------------------
+  i=4ul (00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000100)
+
+Violated property:
+  file src/demo.c function demo_sum line 14 thread 0
+  unwinding assertion loop 0
+
+
+
+Trace for demo_sum.no-body.demo_scale:
+
+State 11 file proof.c function proof line 11 thread 0
+----------------------------------------------------
+  data={ 0, 4, 4, 0, 0, 0, 0, 0, 0 } ({ 00000000, 00000100, 00000100, 00000000, 00000000, 00000000, 00000000, 00000000, 00000000 })
+
+State 12 file proof.c function proof line 12 thread 0
+----------------------------------------------------
+  len=0ul (00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000)
+
+Assumption:
+  file proof.c line 14 function proof
+  len <= (unsigned long int)9
+
+State 16 file proof.c function proof line 15 thread 0
+----------------------------------------------------
+  data=data!0@1 (00000010 00000000 00000000 00000000 00000000 00000000 00000000 00000000)
+
+State 17 file proof.c function proof line 15 thread 0
+----------------------------------------------------
+  len=0ul (00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000)
+
+State 18 file src/demo.c function demo_sum line 8 thread 0
+----------------------------------------------------
+  table={ 0, 0, 0, 0, 0, 0, 0, 0 } ({ 00000000, 00000000, 00000000, 00000000, 00000000, 00000000, 00000000, 00000000 })
+
+State 20 file src/demo.c function demo_sum line 9 thread 0
+----------------------------------------------------
+  total=0 (00000000 00000000 00000000 00000000)
+
+State 21 file src/demo.c function demo_sum line 10 thread 0
+----------------------------------------------------
+  i=0ul (00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000)
+
+State 23 file src/demo.c function demo_sum line 14 thread 0
+----------------------------------------------------
+  i=0ul (00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000)
+
+Violated property:
+  file src/demo.c function demo_sum line 18 thread 0
+  no body for callee demo_scale
+
+
+
+** 2 of 16 failed (3 iterations)
+VERIFICATION FAILED

@@ -1,0 +1,11 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 225617008
+INFO: Loaded 1 modules   (14 inline 8-bit counters): 14 [0x102604158, 0x102604166), 
+INFO: Loaded 1 PC tables (14 PCs): 14 [0x102604168,0x102604248), 
+./fuzz: Running 1 inputs 1 time(s) each.
+Running: inputs/fine
+Executed inputs/fine in 0 ms
+***
+*** NOTE: fuzzing was not performed, you have only
+***       executed the target code on a fixed set of inputs.
+***

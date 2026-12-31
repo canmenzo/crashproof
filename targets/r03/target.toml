@@ -1,0 +1,22 @@
+kind = "oss"
+source = "https://github.com/FreeRTOS/coreMQTT"
+license = "MIT"
+commit = "8f129a1eddfe92f7196da3253acc292c4331e285"
+security_policy = "https://github.com/FreeRTOS/coreMQTT/security/policy"
+disclosure_contact = "aws-security@amazon.com"
+
+[build]
+sources = ["source/core_mqtt_serializer.c", "source/core_mqtt_serializer_private.c"]
+include = ["source/include", "source/interface"]
+defines = ["MQTT_DO_NOT_USE_CUSTOM_CONFIG"]
+
+# git blob hashes of the upstream tree at the commit above
+[blobs]
+"source/core_mqtt_serializer.c" = "00db32dbdc1b7882032ff7420e82cc4bb9658f6d"
+"source/core_mqtt_serializer_private.c" = "fc16a471d1310059a8a9d321658e5b4a2e1992d8"
+"source/include/core_mqtt.h" = "a4c5f70ad4879380d5c5bd760b9b9d7083c9474e"
+"source/include/core_mqtt_config_defaults.h" = "d5015e042b6ca93ad9946f00c01b1c446c2686c4"
+"source/include/core_mqtt_serializer.h" = "d370adbafc61edba0d42b55e96f746c68f287f3c"
+"source/include/core_mqtt_state.h" = "56a5aab4a89b9ca8a1064bf4418b35576c3a0227"
+"source/include/private/core_mqtt_serializer_private.h" = "72f82af4d2d1cc615c3501f290c847801c37af81"
+"source/interface/transport_interface.h" = "41c67ce4acb899979c22f6344bf803f070d7c6aa"

@@ -1,0 +1,11 @@
+kind = "oss"
+source = "https://github.com/lieff/minimp3"
+license = "CC0-1.0"
+commit = "e8d74fc64c38ba4e7f03cfeb4b30d0c25220e558"
+security_policy = "https://github.com/lieff/minimp3/security"
+disclosure_contact = "private advisory form on the security page (the repo has no SECURITY.md)"
+
+# git blob hashes of the upstream tree at the commit above
+[blobs]
+"minimp3.h" = "9fbd4d2cc50c06cc3e63dcafdd506dc6512b2103"
+"minimp3_ex.h" = "267e7316a20d94ebef0a7374598f6a6ecc0862a9"

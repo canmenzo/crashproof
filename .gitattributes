@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.bin binary
+targets/*/tests/* binary
+targets/*/src/** -text
+bench/level3/* binary

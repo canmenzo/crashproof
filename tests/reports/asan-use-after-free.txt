@@ -1,0 +1,78 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 207896894
+INFO: Loaded 1 modules   (59 inline 8-bit counters): 59 [0x102218260, 0x10221829b), 
+INFO: Loaded 1 PC tables (59 PCs): 59 [0x1022182a0,0x102218650), 
+./fuzz: Running 1 inputs 1 time(s) each.
+Running: artifacts/crash-02412b19eb87cc852bf3e1d40c5c7edc1fab8de2
+=================================================================
+==88308==ERROR: AddressSanitizer: heap-use-after-free on address 0x602000000150 at pc 0x0001021d16b0 bp 0x00016dc2ee90 sp 0x00016dc2ee88
+READ of size 1 at 0x602000000150 thread T0
+    #0 0x0001021d16ac in emit src/rsb.c:53:27
+    #1 0x0001021d16ac in step src/rsb.c:66:9
+    #2 0x0001021d16ac in rsb_run src/rsb.c:123:14
+    #3 0x0001021d1a1c in LLVMFuzzerTestOneInput harness.c:13:5
+    #4 0x0001021ed614 in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerLoop.cpp:619:13
+    #5 0x0001021d9df8 in fuzzer::RunOneTest(fuzzer::Fuzzer*, char const*, unsigned long) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerDriver.cpp:335:6
+    #6 0x0001021df158 in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long)) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerDriver.cpp:871:9
+    #7 0x000102209c60 in main .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerMain.cpp:20:10
+    #8 0x0001841b04e0 in start (/usr/lib/dyld:arm64e+0x204e0)
+
+0x602000000150 is located 0 bytes inside of 5-byte region [0x602000000150,0x602000000155)
+freed by thread T0 here:
+    #0 0x0001027d8f10 in free (/opt/homebrew/Cellar/llvm@22/22.1.8/lib/clang/22/lib/darwin/libclang_rt.asan_osx_dynamic.dylib:arm64+0x54f10)
+    #1 0x0001021d17cc in slot_clear src/rsb.c:28:5
+    #2 0x0001021d17cc in slot_define src/rsb.c:40:5
+    #3 0x0001021d1290 in step src/rsb.c:88:14
+    #4 0x0001021d1290 in rsb_run src/rsb.c:123:14
+    #5 0x0001021d1a1c in LLVMFuzzerTestOneInput harness.c:13:5
+    #6 0x0001021ed614 in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerLoop.cpp:619:13
+    #7 0x0001021d9df8 in fuzzer::RunOneTest(fuzzer::Fuzzer*, char const*, unsigned long) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerDriver.cpp:335:6
+    #8 0x0001021df158 in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long)) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerDriver.cpp:871:9
+    #9 0x000102209c60 in main .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerMain.cpp:20:10
+    #10 0x0001841b04e0 in start (/usr/lib/dyld:arm64e+0x204e0)
+
+previously allocated by thread T0 here:
+    #0 0x0001027d8e24 in malloc (/opt/homebrew/Cellar/llvm@22/22.1.8/lib/clang/22/lib/darwin/libclang_rt.asan_osx_dynamic.dylib:arm64+0x54e24)
+    #1 0x0001021d173c in slot_define src/rsb.c:34:18
+    #2 0x0001021d1290 in step src/rsb.c:88:14
+    #3 0x0001021d1290 in rsb_run src/rsb.c:123:14
+    #4 0x0001021d1a1c in LLVMFuzzerTestOneInput harness.c:13:5
+    #5 0x0001021ed614 in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerLoop.cpp:619:13
+    #6 0x0001021d9df8 in fuzzer::RunOneTest(fuzzer::Fuzzer*, char const*, unsigned long) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerDriver.cpp:335:6
+    #7 0x0001021df158 in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long)) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerDriver.cpp:871:9
+    #8 0x000102209c60 in main .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerMain.cpp:20:10
+    #9 0x0001841b04e0 in start (/usr/lib/dyld:arm64e+0x204e0)
+
+SUMMARY: AddressSanitizer: heap-use-after-free src/rsb.c:53:27 in emit
+Shadow bytes around the buggy address:
+  0x601ffffffe80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x601fffffff00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x601fffffff80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x602000000000: fa fa fd fa fa fa fd fd fa fa fd fd fa fa 00 06
+  0x602000000080: fa fa 00 00 fa fa 00 00 fa fa 00 fa fa fa 00 fa
+=>0x602000000100: fa fa 00 00 fa fa 00 fa fa fa[fd]fa fa fa 05 fa
+  0x602000000180: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x602000000200: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x602000000280: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x602000000300: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x602000000380: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==88308==ABORTING

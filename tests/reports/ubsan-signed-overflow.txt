@@ -1,0 +1,16 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 219418901
+INFO: Loaded 1 modules   (14 inline 8-bit counters): 14 [0x102688158, 0x102688166), 
+INFO: Loaded 1 PC tables (14 PCs): 14 [0x102688168,0x102688248), 
+./fuzz: Running 1 inputs 1 time(s) each.
+Running: inputs/add
+src/demo.c:3:92: runtime error: signed integer overflow: 2147483647 + 1 cannot be represented in type 'int'
+    #0 0x000102644a90 in demo_add src/demo.c:3:92
+    #1 0x000102644c50 in LLVMFuzzerTestOneInput harness.c:5:58
+    #2 0x0001026607ec in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerLoop.cpp:619:13
+    #3 0x00010264cfd0 in fuzzer::RunOneTest(fuzzer::Fuzzer*, char const*, unsigned long) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerDriver.cpp:335:6
+    #4 0x000102652330 in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long)) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerDriver.cpp:871:9
+    #5 0x00010267ce38 in main .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerMain.cpp:20:10
+    #6 0x0001841b04e0 in start (/usr/lib/dyld:arm64e+0x204e0)
+
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior src/demo.c:3:92 

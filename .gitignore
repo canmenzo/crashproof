@@ -1,0 +1,22 @@
+# output
+results/
+runs/
+STOP
+
+# caches
+.venv/
+.uv/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# local files
+.scratch/
+.env
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.claude/
+.codex/
+.cursor/

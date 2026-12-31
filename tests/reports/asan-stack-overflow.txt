@@ -1,0 +1,59 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 216754276
+INFO: Loaded 1 modules   (84 inline 8-bit counters): 84 [0x10441c208, 0x10441c25c), 
+INFO: Loaded 1 PC tables (84 PCs): 84 [0x10441c260,0x10441c7a0), 
+./fuzz: Running 1 inputs 1 time(s) each.
+Running: artifacts/crash-03f4e2ea2f968ec1e66501a4b74e98d2a684dded
+=================================================================
+==88632==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x00016ba2af10 at pc 0x0001043d5854 bp 0x00016ba2aed0 sp 0x00016ba2aec8
+WRITE of size 1 at 0x00016ba2af10 thread T0
+    #0 0x0001043d5850 in next_field src/nmea.c:40:14
+    #1 0x0001043d5850 in handle_sentence src/nmea.c:75:9
+    #2 0x0001043d5850 in nmea_run src/nmea.c:116:13
+    #3 0x0001043d5e04 in LLVMFuzzerTestOneInput harness.c:13:5
+    #4 0x0001043f19fc in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerLoop.cpp:619:13
+    #5 0x0001043de1e0 in fuzzer::RunOneTest(fuzzer::Fuzzer*, char const*, unsigned long) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerDriver.cpp:335:6
+    #6 0x0001043e3540 in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long)) .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerDriver.cpp:871:9
+    #7 0x00010440e048 in main .llvm/build/runtimes/runtimes-bins/.compiler-rt/lib/fuzzer/FuzzerMain.cpp:20:10
+    #8 0x0001841b04e0 in start (/usr/lib/dyld:arm64e+0x204e0)
+
+Address 0x00016ba2af10 is located in stack of thread T0 at offset 48 in frame
+    #0 0x0001043d4a34 in nmea_run src/nmea.c:102
+
+  This frame has 1 object(s):
+    [32, 48) 'field' (line 57) <== Memory access at offset 48 overflows this variable
+HINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork
+      (longjmp and C++ exceptions *are* supported)
+SUMMARY: AddressSanitizer: stack-buffer-overflow src/nmea.c:40:14 in next_field
+Shadow bytes around the buggy address:
+  0x00016ba2ac80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x00016ba2ad00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x00016ba2ad80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x00016ba2ae00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x00016ba2ae80: 00 00 00 00 00 00 00 00 00 00 00 00 f1 f1 f1 f1
+=>0x00016ba2af00: 00 00[f3]f3 00 00 00 00 00 00 00 00 00 00 00 00
+  0x00016ba2af80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x00016ba2b000: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x00016ba2b080: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x00016ba2b100: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x00016ba2b180: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==88632==ABORTING

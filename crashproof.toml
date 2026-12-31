@@ -1,0 +1,23 @@
+# Settings for crashproof. Section names are only for reading.
+
+[mac]
+# Builds and runs happen on a Mac. On that Mac itself leave ssh_host empty.
+ssh_host = ""                 # from another computer: a host in your ssh config, or user@host. Needs a key, not a password
+remote_folder = "crashproof"  # in the home folder of the Mac. Jobs run in runs/ inside it, and older entries there are deleted
+
+[models]
+scan_model = "sonnet"   # a family name, never a version
+patch_model = "opus"
+bound_model = "opus"    # writes the CBMC proof harness, "" turns that stage off
+
+[fuzz]
+prove_fuzz_seconds = 20
+verify_fuzz_seconds = 20
+
+[limits]
+model_calls_per_day = 60
+wall_minutes_per_day = 240
+
+[run]
+targets = []            # what `crashproof run` works through. Empty means the training targets
+max_patches = 2         # crashes patched per pass

@@ -1,0 +1,2 @@
+$GPGGA,,,,,,2,11,extra,fields*23
+$GPRMC,010203,V*1D
