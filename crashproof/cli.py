@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 from dataclasses import replace
+from pathlib import Path
 
 from crashproof.bench import bench, compare
+from crashproof.fix import read_fix
 from crashproof.ledger import RESULTS
 from crashproof.loop import next_pass, run
 from crashproof.pipeline import load_config, run_pass
@@ -20,6 +22,7 @@ def main() -> None:
     sub.add_parser("targets", help="list targets and whether the scope gate lets them in")
     one = sub.add_parser("pass", help="scan, prove, patch, verify and report one target")
     one.add_argument("name")
+    one.add_argument("--fix", nargs=2, metavar=("CLONE", "COMMIT"), help="ask only: is this fix complete, is its bug elsewhere")
     b = sub.add_parser("bench", help="run the training targets of one level and score them against the answer key")
     b.add_argument("--level", type=int, default=1, choices=[1, 2])
     b.add_argument("--run", default="1", help="a label, so that the same model can be run twice")
@@ -46,11 +49,25 @@ def main() -> None:
             except ScopeError as err:
                 print(f"refused: {err}")
     elif args.command == "pass":
-        name, out = next_pass([load_target(args.name).name], RESULTS / "passes")
-        done = run_pass(load_target(name), out, cfg)
+        target = load_target(args.name)
+        fix = read_fix(target, Path(args.fix[0]), args.fix[1]) if args.fix else None
+        name, out = next_pass([target.name], RESULTS / f"fix-{args.fix[1][:7]}" if args.fix else RESULTS / "passes")
+        done = run_pass(target, out, cfg, start=fix)
         proof = json.loads((out / "proof.json").read_text(encoding="utf-8"))
         proven = sum(c["proven"] for c in proof["claims"])
-        print(f"{name}: {len(proof['claims'])} claims, {proven} proven, {len(proof['findings'])} crashes,")
+        counts = f"{len(proof['findings'])} crashes, {len(proof['minor'])} minor warnings"
+        print(f"{name}: {len(proof['claims'])} claims, {proven} proven, {counts},")
+        refused = proof["refused"]
+        rest = "" if refused["complete"] else ", NOT all: see build32_log in proof.json, or the time was up"
+        print(f"memory requests refused one by one: {refused['tried']}{rest}")
+        for crash in refused["crashes"]:
+            print(f"crash when memory runs out: {crash['signature']}, asked for at {crash['request']}")
+        if fix:
+            checked = json.loads((out / "fix.json").read_text(encoding="utf-8"))
+            print(checked["verdict"])
+            for lead in (proof["claims"][i] for i in checked["leads"]):
+                crash = f" Its input crashes elsewhere: {lead['signature']}." if lead["crashed"] else ""
+                print(f"lead, not proven: {lead['file']}:{lead['line']} {lead['function']}: {lead['why']}{crash}")
         print(f"{done['total_seconds']}s, drafts in {out}")
     elif args.command == "bench":
         cfg = replace(cfg, scan_model=args.scan_model or cfg.scan_model, patch_model=args.patch_model or cfg.patch_model)

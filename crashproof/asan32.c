@@ -2,7 +2,10 @@
    insert its calls: this file answers them, for the heap and the NULL page, and never reuses a freed block.
 
    With FILL set, a read of heap bytes that nobody wrote is an error too. Writes by C library functions are not
-   seen, so the bytes must also still hold the fill value. Run with two values to rule out a coincidence. */
+   seen, so the bytes must also still hold the fill value. Run with two values to rule out a coincidence.
+
+   With REFUSE=3 the third memory request of the run gets NULL, all others work. With STOP too, the run ends
+   right there, for a trace of who asked. */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -25,6 +28,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 static block_t blocks[MAX_BLOCKS];
 static uint32_t count, top;
+static uint32_t refuse;
 static int fill = 0xbe, find_unwritten; /* 0xbe is what ASan uses, so that fresh memory is not zero */
 
 _Noreturn static void report(const char *bug, const char *what, uint32_t address, uint32_t size, const block_t *near)
@@ -153,6 +157,12 @@ void *__asan_memset(void *to, int byte, size_t size)
 
 void *malloc(size_t size)
 {
+    if (refuse && !--refuse) {
+        fprintf(stderr, "REFUSED a memory request of %u bytes\n", (unsigned)size);
+        if (getenv("STOP"))
+            __builtin_trap();
+        return NULL;
+    }
     if (!top)
         top = ((uint32_t)&__heap_base + REDZONE + 15) & ~15u;
     uint32_t pages = __builtin_wasm_memory_size(0);
@@ -223,6 +233,8 @@ int main(int argc, char **argv)
     }
     uint8_t *data = malloc(size);
     __asan_memcpy(data, input, size);
+    if (getenv("REFUSE"))
+        refuse = atoi(getenv("REFUSE"));
     LLVMFuzzerTestOneInput(data, size);
     return 0;
 }

@@ -38,7 +38,7 @@ def test_ubsan_report() -> None:
     crash = load("ubsan-signed-overflow")
     assert crash.tool == "UndefinedBehaviorSanitizer" and crash.bug_type == "signed-integer-overflow"
     assert crash.frames == (Frame("demo_add", "demo.c", 3),)
-    assert crash.from_sanitizer
+    assert crash.minor and not crash.from_sanitizer, "undefined, but no memory was touched"
 
 
 def test_libfuzzer_timeout_is_parsed_but_is_not_sanitizer_proof() -> None:
@@ -62,6 +62,7 @@ def test_frames_outside_the_source_root_do_not_count() -> None:
 def test_ub_type_drops_the_numbers() -> None:
     assert ub_type("signed integer overflow: 2147483647 + 1 cannot be represented in type 'int'") == "signed-integer-overflow"
     assert ub_type("index 40 out of bounds for type 'char[32]'") == "index-out-of-bounds"
+    assert ub_type("3.4e+38 is outside the range of representable values of type 'int'") == "float-cast-overflow"
     assert ub_type("load of misaligned address 0x000102e3 for type 'uint32_t'") == "load-of-misaligned-address"
 
 

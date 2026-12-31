@@ -112,7 +112,8 @@ On a fourth library, which is not bundled here, haiku named and proved the known
 "Known bug named" is my reading of each claim, written down in `bench/level3.json`. There is no answer key for
 the other claims, so they are unknown and not false. The five proven ones in minimp3 are three different
 crash signatures, two of them undefined shifts and not memory errors. None of the three crashes the newest
-upstream version of 2026-12-30.
+upstream version of 2026-12-30. The table is from before minor warnings were split off. Today the shifts would be
+listed as minor warnings and not as proven.
 
 One claim proved nothing and was still right. With confidence 0.04, sonnet said that a table row in minimp3 is wrong for a
 rare 8 kHz frame type, and that AddressSanitizer would probably not see it. The maintainers published the same bug as
@@ -126,6 +127,23 @@ in the same sandbox. AddressSanitizer has no runtime there. clang inserts its ch
 
 All 30 bundled targets build this way, and their sample files run without a report. 10 of the 11 saved crash
 inputs give a report. The eleventh is a stack overflow, which this build cannot see.
+
+## When a memory request is refused
+
+Each valid sample runs again with its first memory request refused, then with its second, and so on. On 2026-12-31
+that made 754 refused requests on the 30 bundled targets, and none was reported. To see that a missing check
+is noticed, 14 NULL checks were taken out of cJSON, one at a time. The samples reach 6 of those places. 4 of them
+then crash, and all 4 were listed. The other 2 are harmless, because a later check catches the NULL.
+
+This does not see code that no sample reaches, two refused requests in one run, a NULL that goes into a C library
+function such as `strcpy`, or a field more than 1 KB behind a NULL pointer.
+
+## Starting from a published fix
+
+One run each with sonnet on the fixes of cJSON and minimp3 from the table above. In both, two inputs crashed the code
+with the fix taken out and none crashed the fixed code, so the verdict was "no hole found". For minimp3 it
+also proved one bug elsewhere in that old version. It is one of the three signatures above, none of which crashes
+the newest upstream version.
 
 ## The bounded proof
 
@@ -159,6 +177,7 @@ cannot see the difference.
 ## Two bugs in one program
 
 When a program has two bugs, the fuzz pass on a patched build finds the other one. Such a crash is left out and
-flagged "not fixed by this patch" if it has the exact signature of another finding, or if it sits in that finding's
-function and the unpatched build crashes the same way. The cost is that a bad patch that moves its crash into the
-signature of another finding gets through with that flag.
+flagged "not fixed by this patch" if it has the same top three frames as another finding, or if it sits in that finding's
+function and the unpatched build crashes the same way. The bug type is not compared, because a wild index is an overflow,
+a bus error or a segv, depending on where it lands. The cost is that a bad patch that moves its crash to the
+place of another finding gets through with that flag.

@@ -39,7 +39,11 @@ from typing import Any
 
 assert sys.platform == "darwin", "hands.py only runs on macOS"
 
-SANITIZE = ["-g", "-O1", "-fno-omit-frame-pointer", "-fno-sanitize-recover=undefined"]
+# Undefined behaviour that touches no memory by itself is printed and the run goes on, so that it cannot hide the memory
+# error behind it. Everything else stops the run. sanitizer.py sorts the messages the same way (MINOR).
+MINOR_CHECKS = "shift,signed-integer-overflow,float-cast-overflow,alignment,pointer-overflow,vla-bound,bool,enum,function"
+MINOR_CHECKS += ",nonnull-attribute,returns-nonnull-attribute"
+SANITIZE = ["-g", "-O1", "-fno-omit-frame-pointer", "-fno-sanitize-recover=undefined", "-fsanitize-recover=" + MINOR_CHECKS]
 MEMORY_MB = 2048  # resident memory of a step, all its processes together
 MAX_OUTPUT = 1 << 20  # bytes kept of stdout and of stderr
 MAX_INPUT = 1 << 20  # bytes read back from a file a step wrote
@@ -222,7 +226,7 @@ def sandboxed(
         "TMPDIR": str(work / "tmp"),
         "SDKROOT": SDK,  # for the clang that CBMC starts as its preprocessor
         "ASAN_OPTIONS": "abort_on_error=0:detect_leaks=0:symbolize=1:max_allocation_size_mb=512:allocator_may_return_null=1",
-        "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1",
+        "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=0",
         "WASMTIME_BACKTRACE_DETAILS": "1",
         "ASAN_SYMBOLIZER_PATH": LLVM + "/bin/llvm-symbolizer",
     }
@@ -293,7 +297,8 @@ def build(work: Path, step: dict[str, Any]) -> dict[str, Any]:
     if step.get("bits") == 32:
         cmd = [*CLANG_32, *flags, "asan32.c", *sources, "-lc", "-o", step["out"]]
     done = sandboxed(work, cmd, 120, ("tmp", "bin"))
-    return {"ok": done["exit"] == 0 and not done["killed"], "log": done["stderr"][-4000:]}
+    stopped = f"\nthe build was stopped: {done['killed']}" if done["killed"] else ""
+    return {"ok": done["exit"] == 0 and not done["killed"], "log": done["stderr"][-4000:] + stopped}
 
 
 def gen(work: Path, step: dict[str, Any]) -> dict[str, Any]:
@@ -314,22 +319,21 @@ def wasm_report(stderr: str) -> str:
     trap = re.search(r"wasm trap: (.+)$", stderr, re.M)
     if trap and "AddressSanitizer" not in stderr and "unreachable" not in trap[1]:
         stderr = f"ERROR: AddressSanitizer: {trap[1]}\nSUMMARY: AddressSanitizer: {trap[1].replace(' ', '-')}\n{stderr}"
-    frame = re.compile(
-        r"^ +(?:\d+:\s+(0x[0-9a-f]+))? +- (.+)\n +at (\S+?)(:\d+:\d+)?$", re.M
-    )  # no line number where the compiler merged code
+    # No line number where the compiler merged code, and no file at all for a function of the C library.
+    frame = re.compile(r"^ +(?:\d+:\s+(0x[0-9a-f]+))? +- (.+)(?:\n +at (\S+?)(:\d+:\d+)?)?$", re.M)
     number = itertools.count()
-    return frame.sub(lambda m: f"    #{next(number)} {m[1] or '0x0'} in {m[2]} {m[3]}{m[4] or ':0'}", stderr)
+    return frame.sub(lambda m: f"    #{next(number)} {m[1] or '0x0'} in {m[2]} {m[3] or 'libc'}{m[4] or ':0'}", stderr)
 
 
 def run_target(work: Path, step: dict[str, Any], binary: str, inputs: list[str], seconds: float) -> dict[str, Any]:
     """Run a built target on input files, natively or in wasmtime when the step has bits 32.
 
     A clean 32-bit run is repeated to look for reads of memory that was never written. It counts only
-    when it shows with two different fill values, see asan32.c.
+    when it shows with two different fill values, see asan32.c. With env in the step it runs once, with that.
     """
     if step.get("bits") == 32:
         runs = []
-        for fill in ([], ["--env=FILL=190"], ["--env=FILL=65"]):
+        for fill in [step["env"]] if "env" in step else [[], ["--env=FILL=190"], ["--env=FILL=65"]]:
             write_file(work, "tmp/dev/null", b"")  # harnesses print to /dev/null. Here that is a plain file, emptied each run.
             cmd = [WASMTIME + "/bin/wasmtime", "run", "--dir=.", "--dir=tmp/dev::/dev", *fill, binary, *inputs]
             runs.append(sandboxed(work, cmd, seconds))
@@ -394,7 +398,12 @@ def fuzz(work: Path, step: dict[str, Any]) -> dict[str, Any]:
         if "baseline" in step:  # the same input on a second build, to see whether the crash was there before a patch
             crash["baseline_stderr"] = rerun(work, step, step["baseline"], "artifacts/" + name)
         crashes.append(crash)
-    return {"crashes": crashes, "saved": len(saved), "killed": done["killed"], "log": done["stderr"][-1500:]}
+    # What the fuzzer printed is lost in its workers. One run over the inputs it kept shows every minor warning once.
+    # Without a file to run, libFuzzer would start to fuzz.
+    corpus = ["corpus/" + name for name in list_folder(work, "corpus")]
+    kept = run_target(work, step, step["bin"], corpus, 60)["stderr"] if corpus else ""
+    result = {"crashes": crashes, "saved": len(saved), "killed": done["killed"], "log": done["stderr"][-1500:]}
+    return {**result, "corpus_stderr": kept}
 
 
 def sweep(work: Path, step: dict[str, Any]) -> dict[str, Any]:
@@ -420,6 +429,35 @@ def sweep(work: Path, step: dict[str, Any]) -> dict[str, Any]:
         crashes.append({"stderr": done["stderr"][-60000:], "baseline_stderr": rerun(work, step, step["baseline"], name)})
         left = left[left.index(name) + 1 :]
     return {"crashes": crashes, "saved": len(crashes), "killed": killed}
+
+
+def refuse(work: Path, step: dict[str, Any]) -> dict[str, Any]:
+    """Run every input with its first memory request refused, then with its second, and so on. 32-bit builds only.
+
+    Returns the runs that ended in a report, each with a trace of the request that was refused.
+    """
+    crashes: list[dict[str, Any]] = []
+    tried, complete = 0, True
+    left = list(step["inputs"])
+    deadline = time.monotonic() + step["seconds"]
+    for number in itertools.count(1):
+        for name in list(left):
+            if time.monotonic() > deadline:
+                return {"crashes": crashes, "tried": tried, "complete": False}
+            env = [f"--env=REFUSE={number}"]
+            done = run_target(work, {**step, "env": env}, step["bin"], [name], 10)
+            if "REFUSED a memory request" not in done["stderr"]:  # it makes fewer requests than that, or did not run
+                left.remove(name)
+                complete = complete and done["exit"] == 0
+                continue
+            tried += 1
+            if "ERROR: AddressSanitizer" in done["stderr"]:
+                asked = run_target(work, {**step, "env": [*env, "--env=STOP=1"]}, step["bin"], [name], 10)
+                crash = {"input": name, "number": number, "stderr": done["stderr"][-20000:]}
+                crashes.append({**crash, "request_stderr": asked["stderr"][-20000:]})
+        if not left:
+            break
+    return {"crashes": crashes, "tried": tried, "complete": complete}
 
 
 def cbmc(work: Path, step: dict[str, Any]) -> dict[str, Any]:
@@ -448,7 +486,7 @@ def cbmc(work: Path, step: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-OPS = {"build": build, "gen": gen, "run": run_inputs, "fuzz": fuzz, "sweep": sweep, "cbmc": cbmc}
+OPS = {"build": build, "gen": gen, "run": run_inputs, "fuzz": fuzz, "sweep": sweep, "refuse": refuse, "cbmc": cbmc}
 
 
 def main() -> None:

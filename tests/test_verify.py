@@ -1,11 +1,12 @@
 import sys
+from typing import Any
 
 import pytest
 
 from crashproof.ledger import ROOT
 from crashproof.prove import prove
 from crashproof.scope import load_target
-from crashproof.verify import MACHINE_CHECKED, REJECTED, judge, mutate, verify
+from crashproof.verify import MACHINE_CHECKED, REJECTED, judge, mutate, sort_crashes, verify
 
 on_mac = pytest.mark.skipif(sys.platform != "darwin", reason="builds and runs C code, which only happens on macOS")
 ALL_GOOD = {"builds": True, "crash_gone": True, "benign_identical": True, "fuzz_clean": True, "variants_clean": True}
@@ -40,6 +41,23 @@ def test_crash_gone_but_benign_output_changed_is_flagged_as_symptom_hiding() -> 
 def test_crash_gone_but_neighbours_still_crash_is_flagged_as_incomplete() -> None:
     verdict, flags = judge({**ALL_GOOD, "variants_clean": False})
     assert verdict == REJECTED and any("incomplete" in flag for flag in flags)
+
+
+def test_the_other_bug_is_recognised_by_its_place_whatever_the_sanitizer_calls_it() -> None:
+    """The unpatched build crashes on the patched bug first, so only the place tells whose crash this is."""
+
+    def report(bug: str, function: str, root: str) -> str:
+        frames = f"    #0 0x1 in {function} {root}/print.c:57:21\n    #1 0x2 in dump {root}/font.c:85:9\n"
+        return f"ERROR: AddressSanitizer: {bug}\n{frames}\nSUMMARY: AddressSanitizer: {bug} {root}/print.c:57:21"
+
+    def found(bug: str, function: str) -> dict[str, Any]:
+        crash = {"stderr": report(bug, function, "patched"), "baseline_stderr": report("heap-buffer-overflow", "plot", "orig")}
+        return {"saved": 1, "crashes": [crash]}
+
+    elsewhere = frozenset({"heap-buffer-overflow in print_pair < dump"})
+    for bug in ("heap-buffer-overflow", "BUS", "SEGV"):
+        assert sort_crashes(found(bug, "print_pair"), elsewhere) == ([], 1)
+    assert sort_crashes(found("BUS", "plot"), elsewhere) == (["bus in plot < dump"], 0)
 
 
 def source(name: str) -> dict[str, str]:

@@ -8,7 +8,8 @@
 A program can hold two bugs. A patch for one is not blamed for the other. A crash that is still
 found after the patch is left out when it belongs to another finding of the same pass:
 
-- it has exactly that finding's signature (the other bug was hidden behind the patched one), or
+- it has the same top three frames (the other bug was hidden behind the patched one). The type may differ:
+  a wild index is an overflow, a bus error or a segv, depending on where it lands. Or
 - it sits in that finding's function and the unpatched build crashes on the same input in the
   same way (the patch changed nothing about it).
 
@@ -71,7 +72,8 @@ def judge(checks: dict[str, bool]) -> tuple[str, list[str]]:
 
 
 def clean(run: dict[str, Any]) -> bool:
-    return run["exit"] == 0 and not run["killed"] and parse_report(run["stderr"], "patched/") is None
+    crash = parse_report(run["stderr"], "patched/")
+    return run["exit"] == 0 and not run["killed"] and (crash is None or crash.minor)
 
 
 def sort_crashes(found: dict[str, Any], elsewhere: frozenset[str]) -> tuple[list[str], int]:
@@ -79,13 +81,14 @@ def sort_crashes(found: dict[str, Any], elsewhere: frozenset[str]) -> tuple[list
 
     elsewhere holds the signatures of the other findings of the pass.
     """
-    their_functions = {signature.partition(" in ")[2].split(" < ")[0] for signature in elsewhere}
+    their_places = {signature.partition(" in ")[2] for signature in elsewhere}
+    their_functions = {place.split(" < ")[0] for place in their_places}
     mine, others = [], 0
     for item in found["crashes"]:
         now, before = parse_report(item["stderr"], "patched/"), parse_report(item["baseline_stderr"], "orig/")
         if now is None or not now.frames:
             mine.append("a crash with no readable report")
-        elif now.signature in elsewhere:
+        elif now.signature.partition(" in ")[2] in their_places:
             others += 1  # hidden behind the patched bug until now
         elif before and before.signature == now.signature and now.frames[0].function in their_functions:
             others += 1  # the patch changed nothing about it

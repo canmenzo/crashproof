@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from crashproof.bound import bound
+from crashproof.fix import Fix, check_fix
 from crashproof.ledger import ROOT
 from crashproof.patch import patch
 from crashproof.prove import prove
@@ -47,8 +48,13 @@ def load_config(path: Path = ROOT / "crashproof.toml") -> Config:
     return Config(**flat)
 
 
-def run_pass(target: Target, out: Path, cfg: Config, before: Callable[[str], None] = lambda stage: None) -> dict[str, Any]:
-    """Runs what is left of a pass. before(stage) is called ahead of each stage and may raise to stop."""
+def run_pass(
+    target: Target, out: Path, cfg: Config, before: Callable[[str], None] = lambda stage: None, start: Fix | None = None
+) -> dict[str, Any]:
+    """Runs what is left of a pass. before(stage) is called ahead of each stage and may raise to stop.
+
+    With start, a published fix, the scan asks only about that fix.
+    """
     out.mkdir(parents=True, exist_ok=True)
 
     def stage(name: str, work: Callable[[], dict[str, Any]]) -> dict[str, Any]:
@@ -65,9 +71,11 @@ def run_pass(target: Target, out: Path, cfg: Config, before: Callable[[str], Non
         tmp.replace(path)
         return result
 
-    claims = stage("claims", lambda: scan(target, cfg.scan_model))
+    claims = stage("claims", lambda: scan(target, cfg.scan_model, start.text if start else ""))
     proof = stage("proof", lambda: prove(target, claims["claims"], cfg.prove_fuzz_seconds))
     seconds = claims["seconds"] + proof["seconds"]
+    if start:
+        seconds += stage("fix", partial(check_fix, target, start, proof))["seconds"]
     for i, finding in enumerate(proof["findings"][: cfg.max_patches]):
         fix = stage(f"patch-{i}", partial(patch, target, finding, cfg.patch_model))
         if fix["diff"]:

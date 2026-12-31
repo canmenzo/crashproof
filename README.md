@@ -67,7 +67,8 @@ read `report-0.md` there first.
    only if the crash is in the function it named. The inputs also run on a 32-bit build, because some size
    calculations only overflow there. The same build reports heap memory that is read before anything was
    written to it. Then a short fuzz pass looks for more, and what only the fuzzer
-   found is listed apart.
+   found is listed apart. Two more lists in `proof.json` are not findings: minor warnings, such as a signed
+   overflow that leads to no bad memory access, and crashes that happen only when a memory request is refused.
 3. **Patch.** A model gets the source and the crash report and edits the copy.
 4. **Verify.** The crash input must run clean, the sample files must give byte-identical output, a fuzz
    pass from the crash input must find nothing, and 200 variants of that input must run clean.
@@ -109,6 +110,27 @@ subfolders. Set `max_patches = 0` in `crashproof.toml` for these targets. Scan a
 verify expect a `main.c` and all files directly in `src/`, and a pinned copy may not have extra files.
 
 Report what you find to the maintainers in private, after you have reproduced it by hand.
+
+## Check a published fix
+
+If a project has published a fix, crashproof can start from it. The target must already contain the fix, and you
+need a local clone with its history:
+
+```
+git clone https://github.com/DaveGamble/cJSON ../cJSON
+uv run crashproof pass r02 --fix ../cJSON 3ef4e4e
+```
+
+The model then answers only two questions. Is the fix complete, tried with the old bad input and variations of it?
+And is the same mistake made anywhere else? The inputs also run on the code with the fix taken out, so an input
+that never reached the old bug is not taken as good news. You get one of four verdicts:
+
+- `not complete`: an input aimed at the fix still crashes the function it was aimed at.
+- `unclear`: the fixed code crashes, but this can be the old bug or another one behind the same helper function.
+- `no hole found`: the inputs that crash the old code no longer do. That is not a proof.
+- `nothing shown about the fix`: no input crashed the old code, or one of the versions could not be built.
+
+A similar place that could not be proven is printed as a lead, not as a finding.
 
 ## Safety limits
 
@@ -154,8 +176,10 @@ patches that passed every check and still need a decision.
 - Inputs are capped at 1 MB, and at 4096 bytes in the fuzzer.
 - "Not proven" does not mean false. The model has been right about bugs that no input here could show.
 - The output check is only as good as your sample files.
-- The 32-bit build misses overflows of stack and global buffers. Leaks, hangs and running out of memory do
-  not count as findings.
+- The 32-bit build misses overflows of stack and global buffers. Leaks and hangs do not
+  count as findings.
+- Refused memory requests are tried only on that build, on the valid sample files, one at a time and for at most
+  30 seconds. The pass says when it could not try them all.
 - It does not check whether a crash is already known or already fixed upstream.
 - The tests ran on a Mac. The model runs were started on Windows with the Mac over ssh. Starting a
   model run on the Mac itself, or on Linux, has not been tried.
