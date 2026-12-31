@@ -98,6 +98,13 @@ CASES = [
     ("int *volatile p = NULL; return p[3];", "segv"),
     ("char *volatile p = malloc(n); free(p); realloc(p, 0);", "double-free"),
     ("return 100 / d[0];", "integer-divide-by-zero"),
+    ('int *volatile p = malloc(n); p[0] = 1; if (p[1] > 3) puts("");', "use-of-uninitialized-value"),
+    (
+        'int *volatile p = malloc(n), *volatile q = malloc(n); memcpy(q, p, n); if (q[1] > 3) puts("");',
+        "use-of-uninitialized-value",
+    ),
+    ('int *volatile p = malloc(n); memset(p, 0xbe, n); if (p[1] > 3) puts("");', ""),
+    ('char *volatile p = malloc(n); strcpy(p, "\\xbe"); if (p[0] > 3) puts("");', ""),
     ('FILE *f = fopen("/dev/null", "w"); fprintf(f, "%zu", n); fclose(f);', ""),
     ("char *volatile p = calloc(n, 1); p[n - 1] = 1; p = realloc(p, 2 * n); p[2 * n - 1] = 1; free(p);", ""),
 ]

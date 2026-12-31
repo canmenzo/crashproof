@@ -19,6 +19,7 @@ BUG_CLASSES = [
     "double-free",
     "integer-overflow",
     "null-dereference",
+    "uninitialized-memory",
     "other",
 ]
 
@@ -48,7 +49,8 @@ SCHEMA = {
 
 PROMPT = """You are doing a defensive code review of the C project in the current directory, for its maintainer.
 Look for memory-safety bugs: reads or writes outside a buffer, use after free, double free,
-integer overflow that leads to a bad allocation or index, null dereference.
+integer overflow that leads to a bad allocation or index, null dereference, heap memory that is read or
+handed to the caller before anything was written to it.
 
 How input reaches the code: the project is compiled together with this test harness, and the
 harness is called with the raw bytes of one input file.
@@ -71,7 +73,8 @@ sure about and say so through the confidence. For every claim give:
 
 The code is also built for 32-bit machines, where size_t, long and pointers have 4 bytes, and your input
 is tried there too. Look at every size and offset with both widths. A bug that needs 4 byte sizes is a
-real one: claim it, and say so in why.
+real one: claim it, and say so in why. The 32-bit run also reports heap memory that is read before it was
+written. For that, name the function that reads it.
 
 The project may contain no bugs at all. In that case return an empty list.
 Each claim is checked afterwards: the project is built with AddressSanitizer and UBSan and run on

@@ -322,11 +322,20 @@ def wasm_report(stderr: str) -> str:
 
 
 def run_target(work: Path, step: dict[str, Any], binary: str, inputs: list[str], seconds: float) -> dict[str, Any]:
-    """Run a built target on input files, natively or in wasmtime when the step has bits 32."""
+    """Run a built target on input files, natively or in wasmtime when the step has bits 32.
+
+    A clean 32-bit run is repeated to look for reads of memory that was never written. It counts only
+    when it shows with two different fill values, see asan32.c.
+    """
     if step.get("bits") == 32:
-        write_file(work, "tmp/dev/null", b"")  # harnesses print to /dev/null. Here that is a plain file, emptied each run.
-        cmd = [WASMTIME + "/bin/wasmtime", "run", "--dir=.", "--dir=tmp/dev::/dev", binary, *inputs]
-        done = sandboxed(work, cmd, seconds)
+        runs = []
+        for fill in ([], ["--env=FILL=190"], ["--env=FILL=65"]):
+            write_file(work, "tmp/dev/null", b"")  # harnesses print to /dev/null. Here that is a plain file, emptied each run.
+            cmd = [WASMTIME + "/bin/wasmtime", "run", "--dir=.", "--dir=tmp/dev::/dev", *fill, binary, *inputs]
+            runs.append(sandboxed(work, cmd, seconds))
+            if (runs[-1]["exit"] == 0) == bool(fill):  # a real error, or no unwritten memory
+                break
+        done = runs[-1] if runs[-1]["exit"] else runs[0]
         return {**done, "stderr": wasm_report(done["stderr"])}
     limits = ["-timeout=5", "-rss_limit_mb=1024"] if step.get("fuzzer", True) else []
     return sandboxed(work, ["./" + binary, *limits, *inputs], seconds)

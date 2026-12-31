@@ -65,7 +65,8 @@ read `report-0.md` there first.
    reason, a confidence and an input that should trigger the bug. It cannot run commands or read files outside that copy.
 2. **Prove.** The code is built with AddressSanitizer and UBSan and run on each input. A claim is proven
    only if the crash is in the function it named. The inputs also run on a 32-bit build, because some size
-   calculations only overflow there. Then a short fuzz pass looks for more, and what only the fuzzer
+   calculations only overflow there. The same build reports heap memory that is read before anything was
+   written to it. Then a short fuzz pass looks for more, and what only the fuzzer
    found is listed apart.
 3. **Patch.** A model gets the source and the crash report and edits the copy.
 4. **Verify.** The crash input must run clean, the sample files must give byte-identical output, a fuzz
